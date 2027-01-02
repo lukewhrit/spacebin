@@ -64,7 +64,7 @@ var Config Cfg
 // Load configuration from the environment, and validate it
 func Load() error {
 	if err := env.ParseWithOptions(&Config, env.Options{
-		Prefix:          "SPIRIT_",
+		Prefix:          "SPACEBIN_",
 		RequiredIfNoDef: true,
 	}); err != nil {
 		return err
@@ -73,7 +73,7 @@ func Load() error {
 	return Config.Validate()
 }
 
-// Validate rejects values that parse as their type but that Spirit can't run with
+// Validate rejects values that parse as their type but that Spacebin can't run with
 func (c Cfg) Validate() error {
 	reqs, per, err := util.ParseRatelimiterString(c.Ratelimiter)
 	if err != nil {
