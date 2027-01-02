@@ -59,3 +59,11 @@ func TestLoadRejectsInvalidRatelimiter(t *testing.T) {
 		})
 	}
 }
+
+// TestLoadRejectsUnparsableEnv ensures values that don't parse as their type are reported
+func TestLoadRejectsUnparsableEnv(t *testing.T) {
+	t.Setenv("SPIRIT_CONNECTION_URI", "host=localhost port=5432 user=spacebin database=spacebin sslmode=disable")
+	t.Setenv("SPIRIT_PORT", "not-a-number")
+
+	require.ErrorContains(t, Load(), `field "Port"`)
+}

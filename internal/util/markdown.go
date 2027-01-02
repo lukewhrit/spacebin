@@ -1,10 +1,25 @@
 package util
 
 import (
+	"regexp"
+
 	"github.com/gomarkdown/markdown"
 	"github.com/gomarkdown/markdown/html"
 	"github.com/gomarkdown/markdown/parser"
+	"github.com/microcosm-cc/bluemonday"
 )
+
+// readerPolicy sanitizes rendered markdown before it is served as trusted HTML.
+// The UGC policy only allows http, https and mailto URLs (plus relative links),
+// so javascript:, data:, vbscript: and similar destinations are removed.
+var readerPolicy = func() *bluemonday.Policy {
+	p := bluemonday.UGCPolicy()
+	p.AddTargetBlankToFullyQualifiedLinks(true)
+	p.RequireNoReferrerOnLinks(true)
+	// keep fenced code block language hints used for syntax highlighting
+	p.AllowAttrs("class").Matching(regexp.MustCompile(`^language-[\w+#.-]+$`)).OnElements("code")
+	return p
+}()
 
 func ParseMarkdown(md []byte) []byte {
 	extensions := parser.CommonExtensions | parser.AutoHeadingIDs | parser.NoEmptyLineBeforeBlock
@@ -16,5 +31,5 @@ func ParseMarkdown(md []byte) []byte {
 	opts := html.RendererOptions{Flags: htmlFlags}
 	renderer := html.NewRenderer(opts)
 
-	return markdown.Render(doc, renderer)
+	return readerPolicy.SanitizeBytes(markdown.Render(doc, renderer))
 }

@@ -17,6 +17,7 @@
 package server_test
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -24,6 +25,7 @@ import (
 
 	"github.com/lukewhrit/spacebin/internal/database/databasefakes"
 	"github.com/lukewhrit/spacebin/internal/server"
+	"github.com/rs/zerolog/log"
 	"github.com/stretchr/testify/require"
 )
 
@@ -204,4 +206,21 @@ func TestRatelimiterTrustsForwardedForFromTrustedProxies(t *testing.T) {
 
 	// Trusted hops can't be used to pick another client's budget
 	require.Equal(t, http.StatusTooManyRequests, pingFrom(s, "10.0.0.1:1234", "198.51.100.1, 10.0.0.2"))
+}
+
+// TestMountMiddlewareInvalidRatelimiter ensures a ratelimiter that slipped past config validation is logged
+// instead of stopping the router from mounting
+func TestMountMiddlewareInvalidRatelimiter(t *testing.T) {
+	var buf bytes.Buffer
+	old := log.Logger
+	log.Logger = log.Output(&buf)
+	t.Cleanup(func() { log.Logger = old })
+
+	cfg := mockConfig
+	cfg.Ratelimiter = "invalid-format"
+
+	s := server.NewServer(&cfg, &databasefakes.FakeDatabase{})
+
+	require.NotPanics(t, s.MountMiddleware)
+	require.Contains(t, buf.String(), "Parse Ratelimiter Error")
 }

@@ -498,3 +498,18 @@ func TestParseDocumentIDs(t *testing.T) {
 		})
 	}
 }
+
+// TestHandleCreateBodyMultipartFileOpenError ensures an uploaded file that can't be opened is reported
+func TestHandleCreateBodyMultipartFileOpenError(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(""))
+	req.Header.Set("Content-Type", "multipart/form-data; boundary=x")
+
+	// A file header with neither in-memory content nor a temp file on disk fails to open
+	req.MultipartForm = &multipart.Form{
+		File: map[string][]*multipart.FileHeader{"content": {{Filename: "test.txt"}}},
+	}
+
+	_, err := util.HandleCreateBody(400000, req)
+
+	require.ErrorContains(t, err, "failed to parse content field as file")
+}
