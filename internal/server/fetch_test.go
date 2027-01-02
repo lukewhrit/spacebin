@@ -200,6 +200,9 @@ func TestStaticDocumentNotFound(t *testing.T) {
 	res := executeRequest(req, srv)
 
 	require.Equal(t, http.StatusNotFound, res.Result().StatusCode)
+	require.Contains(t, res.Body.String(), `<a id="go-home" href="/">Go back home</a>`)
+	require.Contains(t, res.Body.String(), "The page you&#39;re looking for doesn&#39;t exist or has expired.")
+	require.NotContains(t, res.Body.String(), "sql:")
 }
 
 // TestStaticDocumentBadID tests static document with bad ID
@@ -282,7 +285,7 @@ func TestFetchNotFoundDocument(t *testing.T) {
 	var body DocumentResponse
 	json.Unmarshal(x, &body)
 
-	require.Equal(t, "sql: no rows in result set", body.Error)
+	require.Equal(t, "not found", body.Error)
 }
 
 // TestFetchRawNotFoundDocument tests fetching a non-existent document in raw format
@@ -299,6 +302,7 @@ func TestFetchRawNotFoundDocument(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, res.Result().StatusCode)
 	require.Equal(t, "text/plain", res.Result().Header.Get("Content-Type"))
 	require.Contains(t, res.Body.String(), "Document with ID 12345678 not found")
+	require.NotContains(t, res.Body.String(), "sql:")
 }
 
 // TestStaticDocumentGetUsernameError tests StaticDocument when authenticatedUsername

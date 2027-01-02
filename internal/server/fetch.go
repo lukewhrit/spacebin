@@ -160,7 +160,7 @@ func (s *Server) FetchRawDocument(w http.ResponseWriter, r *http.Request) {
 		// If the document is not found (ErrNoRows), return the error with a 404
 		if errors.Is(err, sql.ErrNoRows) {
 			w.WriteHeader(http.StatusNotFound)
-			w.Write([]byte(fmt.Sprintf("Document with ID %s not found: %s", id, err.Error())))
+			w.Write([]byte(fmt.Sprintf("Document with ID %s not found", id)))
 			return
 		}
 

@@ -17,6 +17,7 @@
 package util
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -240,10 +241,26 @@ func WriteError(w http.ResponseWriter, status int, e error) {
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"payload": map[string]interface{}{},
-		"error":   e.Error(),
+		"error":   userMessage(e, notFoundAPIMessage),
 	})
 
 	log.Debug().Err(e).Msg("Request Error")
+}
+
+// Messages shown in place of sql.ErrNoRows, which means nothing to the people who see it
+const (
+	notFoundAPIMessage  = "not found"
+	notFoundPageMessage = "The page you're looking for doesn't exist or has expired."
+)
+
+// userMessage returns the text to show for err, replacing a missing-row
+// database error with notFound.
+func userMessage(err error, notFound string) string {
+	if errors.Is(err, sql.ErrNoRows) {
+		return notFound
+	}
+
+	return err.Error()
 }
 
 // RenderError renders errors to the client using an HTML template.
@@ -258,7 +275,7 @@ func RenderError(r fs.FS, w http.ResponseWriter, status int, err error) error {
 		Error  string
 	}{
 		Status: strings.Join([]string{fmt.Sprintf("%d", status), http.StatusText(status)}, " "),
-		Error:  err.Error(),
+		Error:  userMessage(err, notFoundPageMessage),
 	}
 
 	return tmpl.Execute(w, data)
