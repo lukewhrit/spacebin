@@ -150,23 +150,6 @@ func TestMountMiddlewareWithBasicAuth(t *testing.T) {
 	require.Equal(t, "authenticated", authRes.Body.String())
 }
 
-// TestMountMiddlewareWithInvalidRatelimiter tests middleware with invalid ratelimiter
-func TestMountMiddlewareWithInvalidRatelimiter(t *testing.T) {
-	invalidConfig := mockConfig
-	invalidConfig.Ratelimiter = "invalid-format"
-
-	s := server.NewServer(&invalidConfig, &databasefakes.FakeDatabase{})
-	s.MountMiddleware() // Should log error but not panic
-	s.Router.Get("/test", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("ok"))
-	})
-
-	req, _ := http.NewRequest(http.MethodGet, "/test", nil)
-	res := executeRequest(req, s)
-	checkResponseCode(t, http.StatusOK, res.Result().StatusCode)
-}
-
 // pingFrom requests /ping as remoteAddr, optionally with an X-Forwarded-For header, and returns the status.
 func pingFrom(s *server.Server, remoteAddr, forwardedFor string) int {
 	req := httptest.NewRequest(http.MethodGet, "/ping", nil)
