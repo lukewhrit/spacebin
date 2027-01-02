@@ -47,3 +47,23 @@ func TestLoad(t *testing.T) {
 		SessionCookieDomain:   "",
 	})
 }
+
+// TestLoadRejectsInvalidRatelimiter ensures a malformed or non-positive ratelimiter stops Spacebin from starting
+func TestLoadRejectsInvalidRatelimiter(t *testing.T) {
+	t.Setenv("SPACEBIN_CONNECTION_URI", "host=localhost port=5432 user=spacebin database=spacebin sslmode=disable")
+
+	for _, rl := range []string{"invalid-format", "200x5x10", "1,000x2.0", "0x5", "200x0", "-1x5"} {
+		t.Run(rl, func(t *testing.T) {
+			t.Setenv("SPACEBIN_RATELIMITER", rl)
+			require.ErrorContains(t, Load(), "invalid ratelimiter")
+		})
+	}
+}
+
+// TestLoadRejectsUnparsableEnv ensures values that don't parse as their type are reported
+func TestLoadRejectsUnparsableEnv(t *testing.T) {
+	t.Setenv("SPACEBIN_CONNECTION_URI", "host=localhost port=5432 user=spacebin database=spacebin sslmode=disable")
+	t.Setenv("SPACEBIN_PORT", "not-a-number")
+
+	require.ErrorContains(t, Load(), `field "Port"`)
+}

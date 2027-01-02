@@ -18,8 +18,10 @@ package util_test
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -332,7 +334,22 @@ func TestHandleCreateBodyMultipartNoContentField(t *testing.T) {
 
 	_, err := util.HandleCreateBody(400000, req)
 
-	require.Error(t, err)
+	require.ErrorIs(t, err, util.ErrEmptyContent)
+}
+
+// TestHandleCreateBodyMultipartEmptyContent tests HandleCreateBody with an empty "content" field
+func TestHandleCreateBodyMultipartEmptyContent(t *testing.T) {
+	var buf bytes.Buffer
+	writer := multipart.NewWriter(&buf)
+	writer.WriteField("content", "")
+	writer.Close()
+
+	req := httptest.NewRequest(http.MethodPost, "/", &buf)
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+
+	_, err := util.HandleCreateBody(400000, req)
+
+	require.ErrorIs(t, err, util.ErrEmptyContent)
 }
 
 // TestHandleCreateBodyMultipartFileReadError tests HandleCreateBody when reading an uploaded file fails
@@ -370,6 +387,26 @@ func TestRenderError(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, rr.Code)
 	require.Equal(t, "text/html", rr.Header().Get("Content-Type"))
 	require.Equal(t, "404 Not Found: &lt;missing&gt;", rr.Body.String())
+}
+
+// TestRenderErrorNoRows tests that RenderError hides sql.ErrNoRows behind a friendly message
+func TestRenderErrorNoRows(t *testing.T) {
+	rr := httptest.NewRecorder()
+
+	err := util.RenderError(errorTemplateFS, rr, http.StatusNotFound, fmt.Errorf("get document: %w", sql.ErrNoRows))
+
+	require.NoError(t, err)
+	require.Equal(t, "404 Not Found: The page you&#39;re looking for doesn&#39;t exist or has expired.", rr.Body.String())
+}
+
+// TestWriteErrorNoRows tests that WriteError hides sql.ErrNoRows behind "not found"
+func TestWriteErrorNoRows(t *testing.T) {
+	rr := httptest.NewRecorder()
+
+	util.WriteError(rr, http.StatusNotFound, sql.ErrNoRows)
+
+	require.Equal(t, http.StatusNotFound, rr.Code)
+	require.JSONEq(t, `{"payload":{},"error":"not found"}`, rr.Body.String())
 }
 
 type failingWriter struct{ *httptest.ResponseRecorder }
@@ -460,4 +497,19 @@ func TestParseDocumentIDs(t *testing.T) {
 			require.Equal(t, expected, util.ParseDocumentIDs(input))
 		})
 	}
+}
+
+// TestHandleCreateBodyMultipartFileOpenError ensures an uploaded file that can't be opened is reported
+func TestHandleCreateBodyMultipartFileOpenError(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(""))
+	req.Header.Set("Content-Type", "multipart/form-data; boundary=x")
+
+	// A file header with neither in-memory content nor a temp file on disk fails to open
+	req.MultipartForm = &multipart.Form{
+		File: map[string][]*multipart.FileHeader{"content": {{Filename: "test.txt"}}},
+	}
+
+	_, err := util.HandleCreateBody(400000, req)
+
+	require.ErrorContains(t, err, "failed to parse content field as file")
 }

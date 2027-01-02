@@ -127,3 +127,36 @@ func TestParseMarkdownDropsEventHandlerAttributes(t *testing.T) {
 		require.NotRegexp(t, eventHandlerAttr, output, input)
 	}
 }
+
+func TestParseMarkdownStripsDangerousURLs(t *testing.T) {
+	inputs := []string{
+		"[x](javascript:alert(document.domain))",
+		"[x](JaVaScRiPt:alert(1))",
+		"[x]( javascript:alert(1))",
+		"[x](java&#x09;script:alert(1))",
+		"[x](data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==)",
+		"[x](vbscript:msgbox(1))",
+		"![x](javascript:alert(1))",
+		"<javascript:alert(1)>",
+	}
+
+	for _, in := range inputs {
+		out := strings.ToLower(string(util.ParseMarkdown([]byte(in))))
+		for _, scheme := range []string{"javascript:", "data:", "vbscript:"} {
+			require.NotContains(t, out, `href="`+scheme, in)
+			require.NotContains(t, out, `src="`+scheme, in)
+		}
+		require.NotRegexp(t, `(href|src)="\s*(javascript|data|vbscript)`, out, in)
+	}
+}
+
+func TestParseMarkdownKeepsSafeMarkup(t *testing.T) {
+	out := string(util.ParseMarkdown([]byte("# Title\n\n[a](https://example.com) [b](mailto:a@b.c) [c](#title)\n\n```go\nx := 1\n```")))
+
+	require.Contains(t, out, `id="title"`)
+	require.Contains(t, out, `href="https://example.com"`)
+	require.Contains(t, out, `target="_blank"`)
+	require.Contains(t, out, `href="mailto:a@b.c"`)
+	require.Contains(t, out, `href="#title"`)
+	require.Contains(t, out, `class="language-go"`)
+}

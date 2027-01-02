@@ -102,6 +102,11 @@ pre code {
     background: transparent;
 }
 
+/* Scroll long lines inside the code block instead of widening the page (#591) */
+main pre.chroma {
+    overflow-x: auto;
+}
+
 button,
 a,
 input[type=submit] {
@@ -147,8 +152,13 @@ h1 {
     gap: 10px;
 }
 
-#warning {
+#warning,
+#editor-error {
     color: #f97583;
+}
+
+#editor-error {
+    align-self: center;
 }
 
 #form {

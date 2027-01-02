@@ -49,7 +49,7 @@ In order to actually push modifications to a Spirit project, you need to first c
 
 Github has in-depth documentation on how to create a fork, which you can read [here](https://docs.github.com/en/github/getting-started-with-github/fork-a-repo). If you do not already know how to create a fork, you should read over this webpage before going any further.
 
-After forking and cloning the repository, you need to change which branch your working on. Run the command `git checkout develop`, this will move your local clone to `develop` branch of Spirit.
+After forking and cloning the repository, create a branch for your changes off of `main`, for example with `git checkout -b my-change main`.
 
 ### Installing dependencies and your first build
 
@@ -113,8 +113,8 @@ In order for your changes to be included in the next release you need to create 
 Generally though, the process goes like this:
 
 1. Above the file directory on the main page, click the "Pull request" button.
-2. In the "base branch" drop-down menu, select the branch of the upstream Spirit repository to merge changes into. This needs to be the "develop" branch, otherwise your PR will not be merged.
-3. In the "head branch" drop-down, select the "develop" branch
+2. In the "base branch" drop-down menu, select the branch of the upstream Spirit repository to merge changes into. This needs to be the "main" branch, otherwise your PR will not be merged.
+3. In the "head branch" drop-down, select the branch with your changes.
 
 ## Styling of Code
 

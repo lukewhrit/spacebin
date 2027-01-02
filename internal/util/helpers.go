@@ -17,7 +17,9 @@
 package util
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"io"
@@ -32,6 +34,9 @@ import (
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/rs/zerolog/log"
 )
+
+// ErrEmptyContent is returned when a document is created or edited without any content.
+var ErrEmptyContent = errors.New("Paste is empty")
 
 // readAll reads uploaded files. It is a variable so tests can simulate read failures.
 var readAll = io.ReadAll
@@ -74,6 +79,10 @@ func HandleCreateBody(maxSize int, r *http.Request) (re CreateRequest, e error) 
 
 		// If "content" is not plain text, check for file uploads
 		file, _, err := r.FormFile("content") // Access file under the "content" name
+		if errors.Is(err, http.ErrMissingFile) {
+			// An empty "content" field, or none at all, means nothing was pasted
+			return CreateRequest{}, ErrEmptyContent
+		}
 		if err != nil {
 			return CreateRequest{}, fmt.Errorf("failed to parse content field as file: %w", err)
 		}
@@ -233,10 +242,26 @@ func WriteError(w http.ResponseWriter, status int, e error) {
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"payload": map[string]interface{}{},
-		"error":   e.Error(),
+		"error":   userMessage(e, notFoundAPIMessage),
 	})
 
 	log.Debug().Err(e).Msg("Request Error")
+}
+
+// Messages shown in place of sql.ErrNoRows, which means nothing to the people who see it
+const (
+	notFoundAPIMessage  = "not found"
+	notFoundPageMessage = "The page you're looking for doesn't exist or has expired."
+)
+
+// userMessage returns the text to show for err, replacing a missing-row
+// database error with notFound.
+func userMessage(err error, notFound string) string {
+	if errors.Is(err, sql.ErrNoRows) {
+		return notFound
+	}
+
+	return err.Error()
 }
 
 // RenderError renders errors to the client using an HTML template.
@@ -251,7 +276,7 @@ func RenderError(r fs.FS, w http.ResponseWriter, status int, err error) error {
 		Error  string
 	}{
 		Status: strings.Join([]string{fmt.Sprintf("%d", status), http.StatusText(status)}, " "),
-		Error:  err.Error(),
+		Error:  userMessage(err, notFoundPageMessage),
 	}
 
 	return tmpl.Execute(w, data)

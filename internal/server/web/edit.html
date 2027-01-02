@@ -61,7 +61,7 @@
     <main>
         <form id="edit-form" method="post" action="/{{.ID}}/edit" enctype="multipart/form-data">
             <textarea id="text" name="content" autocomplete="off" autocorrect="off" autocapitalize="off"
-                spellcheck="false" autofocus>{{.Content}}</textarea>
+                spellcheck="false" autofocus required>{{.Content}}</textarea>
         </form>
     </main>
 
