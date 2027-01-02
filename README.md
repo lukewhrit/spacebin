@@ -323,6 +323,7 @@ The Spacebin team takes security very seriously. If you detect a vulnerability p
 We'd like to thank the following people for responsibly disclosing vulnerabilities in Spacebin:
 
 -   **Peter Wilfahrt** ([@p-w](https://github.com/p-w), [pw.is](https://pw.is)): reported a stored XSS vulnerability in reader mode's markdown rendering ([GHSA-5ggj-7xwx-x32m](https://github.com/lukewhrit/spacebin/security/advisories/GHSA-5ggj-7xwx-x32m)), fixed in v1.2.1.
+-   **Ray Tian** ([@Jelly-RayTian](https://github.com/Jelly-RayTian)): reported a stored XSS vulnerability through `javascript:` and `data:` link URLs in reader mode ([GHSA-7jrw-jh4p-f4w5](https://github.com/lukewhrit/spacebin/security/advisories/GHSA-7jrw-jh4p-f4w5)), fixed in v1.2.3.
 
 ## License
 
