@@ -102,6 +102,11 @@ pre code {
     background: transparent;
 }
 
+/* Scroll long lines inside the code block instead of widening the page (#591) */
+main pre.chroma {
+    overflow-x: auto;
+}
+
 button,
 a,
 input[type=submit] {
