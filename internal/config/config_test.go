@@ -47,3 +47,15 @@ func TestLoad(t *testing.T) {
 		SessionCookieDomain:   "",
 	})
 }
+
+// TestLoadRejectsInvalidRatelimiter ensures a malformed or non-positive ratelimiter stops Spirit from starting
+func TestLoadRejectsInvalidRatelimiter(t *testing.T) {
+	t.Setenv("SPIRIT_CONNECTION_URI", "host=localhost port=5432 user=spacebin database=spacebin sslmode=disable")
+
+	for _, rl := range []string{"invalid-format", "200x5x10", "1,000x2.0", "0x5", "200x0", "-1x5"} {
+		t.Run(rl, func(t *testing.T) {
+			t.Setenv("SPIRIT_RATELIMITER", rl)
+			require.ErrorContains(t, Load(), "invalid ratelimiter")
+		})
+	}
+}

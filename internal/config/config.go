@@ -17,7 +17,10 @@
 package config
 
 import (
+	"fmt"
+
 	env "github.com/caarlos0/env/v9"
+	"github.com/lukewhrit/spacebin/internal/util"
 )
 
 type Cfg struct {
@@ -58,10 +61,29 @@ type Cfg struct {
 // Config is the loaded config object
 var Config Cfg
 
-// Load configuration from file
+// Load configuration from the environment, and validate it
 func Load() error {
-	return env.ParseWithOptions(&Config, env.Options{
+	if err := env.ParseWithOptions(&Config, env.Options{
 		Prefix:          "SPIRIT_",
 		RequiredIfNoDef: true,
-	})
+	}); err != nil {
+		return err
+	}
+
+	return Config.Validate()
+}
+
+// Validate rejects values that parse as their type but that Spirit can't run with
+func (c Cfg) Validate() error {
+	reqs, per, err := util.ParseRatelimiterString(c.Ratelimiter)
+	if err != nil {
+		return fmt.Errorf("invalid ratelimiter %q: %w", c.Ratelimiter, err)
+	}
+
+	// A limit of zero requests, or a zero-length window, would reject every request
+	if reqs <= 0 || per <= 0 {
+		return fmt.Errorf("invalid ratelimiter %q: requests and seconds must both be positive", c.Ratelimiter)
+	}
+
+	return nil
 }
