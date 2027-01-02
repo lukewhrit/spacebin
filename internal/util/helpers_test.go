@@ -332,7 +332,22 @@ func TestHandleCreateBodyMultipartNoContentField(t *testing.T) {
 
 	_, err := util.HandleCreateBody(400000, req)
 
-	require.Error(t, err)
+	require.ErrorIs(t, err, util.ErrEmptyContent)
+}
+
+// TestHandleCreateBodyMultipartEmptyContent tests HandleCreateBody with an empty "content" field
+func TestHandleCreateBodyMultipartEmptyContent(t *testing.T) {
+	var buf bytes.Buffer
+	writer := multipart.NewWriter(&buf)
+	writer.WriteField("content", "")
+	writer.Close()
+
+	req := httptest.NewRequest(http.MethodPost, "/", &buf)
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+
+	_, err := util.HandleCreateBody(400000, req)
+
+	require.ErrorIs(t, err, util.ErrEmptyContent)
 }
 
 // TestHandleCreateBodyMultipartFileReadError tests HandleCreateBody when reading an uploaded file fails

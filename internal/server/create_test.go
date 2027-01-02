@@ -300,7 +300,7 @@ func TestCreateDocumentHandleBodyError(t *testing.T) {
 }
 
 // TestStaticCreateEmptyContentDocument tests that static create with empty content
-// responds with only the HTML error page and not a JSON error body as well
+// re-renders the editor with a 400 and an HTML message, and not a JSON error body
 func TestStaticCreateEmptyContentDocument(t *testing.T) {
 	mockDB := &databasefakes.FakeDatabase{}
 
@@ -316,9 +316,60 @@ func TestStaticCreateEmptyContentDocument(t *testing.T) {
 	req.Header.Add("Content-Type", mw.FormDataContentType())
 	rr := executeRequest(req, srv)
 
-	require.Equal(t, http.StatusInternalServerError, rr.Result().StatusCode)
+	require.Equal(t, http.StatusBadRequest, rr.Result().StatusCode)
 	require.NotContains(t, rr.Result().Header.Get("Content-Type"), "application/json")
 
 	x, _ := io.ReadAll(rr.Result().Body)
 	require.NotContains(t, string(x), `"error":`)
+	require.Contains(t, string(x), "Paste is empty")
+	require.Contains(t, string(x), `<textarea name="content"`)
+	require.Zero(t, mockDB.CreateDocumentCallCount())
+}
+
+// TestStaticCreateMissingContentDocument tests that static create without a content field
+// also re-renders the editor with a 400
+func TestStaticCreateMissingContentDocument(t *testing.T) {
+	mockDB := &databasefakes.FakeDatabase{}
+
+	srv := server.NewServer(&mockConfig, mockDB)
+	srv.MountHandlers()
+
+	var b bytes.Buffer
+	mw := multipart.NewWriter(&b)
+	mw.WriteField("other", "value")
+	mw.Close()
+
+	req, _ := http.NewRequest(http.MethodPost, "/", &b)
+	req.Header.Add("Content-Type", mw.FormDataContentType())
+	rr := executeRequest(req, srv)
+
+	require.Equal(t, http.StatusBadRequest, rr.Result().StatusCode)
+
+	x, _ := io.ReadAll(rr.Result().Body)
+	require.Contains(t, string(x), "Paste is empty")
+}
+
+// TestCreateEmptyMultipartDocument tests that the API answers an empty multipart paste with a 400
+func TestCreateEmptyMultipartDocument(t *testing.T) {
+	mockDB := &databasefakes.FakeDatabase{}
+
+	srv := server.NewServer(&mockConfig, mockDB)
+	srv.MountHandlers()
+
+	var b bytes.Buffer
+	mw := multipart.NewWriter(&b)
+	mw.WriteField("content", "")
+	mw.Close()
+
+	req, _ := http.NewRequest(http.MethodPost, "/api/", &b)
+	req.Header.Add("Content-Type", mw.FormDataContentType())
+	rr := executeRequest(req, srv)
+
+	require.Equal(t, http.StatusBadRequest, rr.Result().StatusCode)
+
+	x, _ := io.ReadAll(rr.Result().Body)
+	var body DocumentResponse
+	json.Unmarshal(x, &body)
+
+	require.Equal(t, "bad request: Paste is empty", body.Error)
 }

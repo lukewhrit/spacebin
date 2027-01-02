@@ -18,6 +18,7 @@ package util
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"io"
@@ -31,6 +32,9 @@ import (
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/rs/zerolog/log"
 )
+
+// ErrEmptyContent is returned when a document is created or edited without any content.
+var ErrEmptyContent = errors.New("Paste is empty")
 
 // readAll reads uploaded files. It is a variable so tests can simulate read failures.
 var readAll = io.ReadAll
@@ -73,6 +77,10 @@ func HandleCreateBody(maxSize int, r *http.Request) (re CreateRequest, e error) 
 
 		// If "content" is not plain text, check for file uploads
 		file, _, err := r.FormFile("content") // Access file under the "content" name
+		if errors.Is(err, http.ErrMissingFile) {
+			// An empty "content" field, or none at all, means nothing was pasted
+			return CreateRequest{}, ErrEmptyContent
+		}
 		if err != nil {
 			return CreateRequest{}, fmt.Errorf("failed to parse content field as file: %w", err)
 		}

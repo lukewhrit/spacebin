@@ -147,8 +147,13 @@ h1 {
     gap: 10px;
 }
 
-#warning {
+#warning,
+#editor-error {
     color: #f97583;
+}
+
+#editor-error {
+    align-self: center;
 }
 
 #form {
