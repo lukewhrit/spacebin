@@ -18,8 +18,10 @@ package util_test
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -385,6 +387,26 @@ func TestRenderError(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, rr.Code)
 	require.Equal(t, "text/html", rr.Header().Get("Content-Type"))
 	require.Equal(t, "404 Not Found: &lt;missing&gt;", rr.Body.String())
+}
+
+// TestRenderErrorNoRows tests that RenderError hides sql.ErrNoRows behind a friendly message
+func TestRenderErrorNoRows(t *testing.T) {
+	rr := httptest.NewRecorder()
+
+	err := util.RenderError(errorTemplateFS, rr, http.StatusNotFound, fmt.Errorf("get document: %w", sql.ErrNoRows))
+
+	require.NoError(t, err)
+	require.Equal(t, "404 Not Found: The page you&#39;re looking for doesn&#39;t exist or has expired.", rr.Body.String())
+}
+
+// TestWriteErrorNoRows tests that WriteError hides sql.ErrNoRows behind "not found"
+func TestWriteErrorNoRows(t *testing.T) {
+	rr := httptest.NewRecorder()
+
+	util.WriteError(rr, http.StatusNotFound, sql.ErrNoRows)
+
+	require.Equal(t, http.StatusNotFound, rr.Code)
+	require.JSONEq(t, `{"payload":{},"error":"not found"}`, rr.Body.String())
 }
 
 type failingWriter struct{ *httptest.ResponseRecorder }
