@@ -18,6 +18,7 @@
 package server
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -29,6 +30,10 @@ import (
 func createDocument(s *Server, w http.ResponseWriter, r *http.Request) (string, error) {
 	// Parse body from HTML request
 	body, err := util.HandleCreateBody(s.Config.MaxSize, r)
+
+	if errors.Is(err, util.ErrEmptyContent) || (err == nil && body.Content == "") {
+		return "", fmt.Errorf("bad request: %w", util.ErrEmptyContent)
+	}
 
 	if err != nil {
 		return "", err
@@ -94,6 +99,17 @@ func (s *Server) CreateDocument(w http.ResponseWriter, r *http.Request) {
 func (s *Server) StaticCreateDocument(w http.ResponseWriter, r *http.Request) {
 	// Create document, then pull it from the database
 	id, err := createDocument(s, w, r)
+
+	if errors.Is(err, util.ErrEmptyContent) {
+		// Send the visitor back to the editor rather than to an error page
+		username, _ := s.authenticatedUsername(r)
+
+		w.WriteHeader(http.StatusBadRequest)
+		render(w, "index.html", s.pageData(username, map[string]any{
+			"Error": util.ErrEmptyContent.Error(),
+		}))
+		return
+	}
 
 	if err != nil {
 		if strings.Contains(err.Error(), "bad request:") {
